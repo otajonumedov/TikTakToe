@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tik Tak Toe</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --panel: #12121a;
+    --border: #1e1e2e;
+    --accent1: #00f5ff;
+    --accent2: #ff006e;
+    --accent3: #7c3aed;
+    --gold: #ffd700;
+    --text: #e0e0f0;
+    --dim: #5a5a7a;
+    --x-color: #00f5ff;
+    --o-color: #ff006e;
+    --glow1: 0 0 20px rgba(0,245,255,0.4);
+    --glow2: 0 0 20px rgba(255,0,110,0.4);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(0,245,255,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(255,0,110,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(124,58,237,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--d, 3s) infinite var(--delay, 0s);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.1; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.5); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    padding: 20px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(28px, 6vw, 42px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--accent1), var(--accent3), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    animation: logoGlow 3s ease-in-out infinite;
+    position: relative;
+  }
+  @keyframes logoGlow {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(0,245,255,0.5)); }
+    50% { filter: drop-shadow(0 0 20px rgba(255,0,110,0.5)); }
+  }
+
+  /* Lang switcher */
+  .lang-switcher {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .lang-btn {
+    padding: 4px 14px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--dim);
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: all 0.25s;
+  }
+  .lang-btn.active {
+    border-color: var(--accent1);
+    color: var(--accent1);
+    box-shadow: var(--glow1);
+  }
+  .lang-btn:hover:not(.active) { border-color: var(--dim); color: var(--text); }
+
+  /* Screens */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Menu Screen */
+  .menu-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 30px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .menu-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent1), var(--accent3), var(--accent2), transparent);
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .mode-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .mode-btn {
+    padding: 18px 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    border-radius: 14px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .mode-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .mode-btn.bot::after { background: radial-gradient(circle at center, rgba(0,245,255,0.08), transparent); }
+  .mode-btn.two::after { background: radial-gradient(circle at center, rgba(255,0,110,0.08), transparent); }
+  .mode-btn:hover::after { opacity: 1; }
+  .mode-btn.bot:hover { border-color: var(--accent1); box-shadow: var(--glow1); color: var(--accent1); }
+  .mode-btn.two:hover { border-color: var(--accent2); box-shadow: var(--glow2); color: var(--accent2); }
+  .mode-btn.selected.bot { border-color: var(--accent1); box-shadow: var(--glow1); color: var(--accent1); }
+  .mode-btn.selected.two { border-color: var(--accent2); box-shadow: var(--glow2); color: var(--accent2); }
+  .mode-icon { font-size: 28px; }
+
+  /* Difficulty */
+  .diff-section { margin-bottom: 28px; display: none; }
+  .diff-section.visible { display: block; }
+  .diff-btns {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .diff-btn {
+    padding: 12px 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--dim);
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.3s;
+  }
+  .diff-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+  .diff-btn.selected { border-color: var(--accent3); color: var(--accent3); box-shadow: 0 0 15px rgba(124,58,237,0.3); }
+  .diff-easy.selected { border-color: #22c55e; color: #22c55e; box-shadow: 0 0 15px rgba(34,197,94,0.3); }
+  .diff-medium.selected { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 15px rgba(255,215,0,0.3); }
+  .diff-hard.selected { border-color: var(--accent2); color: var(--accent2); box-shadow: var(--glow2); }
+
+  /* Start btn */
+  .start-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    color: #000;
+    border-radius: 14px;
+    cursor: pointer;
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .start-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .start-btn:hover::before { opacity: 1; }
+  .start-btn span { position: relative; z-index: 1; }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,245,255,0.3); }
+  .start-btn:active { transform: translateY(0); }
+
+  /* Game Screen */
+  .game-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .game-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent1), var(--accent3), var(--accent2), transparent);
+  }
+
+  .game-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .back-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .back-btn:hover { border-color: var(--accent1); color: var(--accent1); }
+
+  .mode-badge {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  /* Scoreboard */
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .score-card {
+    flex: 1;
+    padding: 14px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .score-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: 14px;
+  }
+  .score-card.x-card::before { background: rgba(0,245,255,0.05); }
+  .score-card.o-card::before { background: rgba(255,0,110,0.05); }
+  .score-card.active { border-color: transparent; }
+  .score-card.active.x-card { border-color: var(--accent1); box-shadow: var(--glow1); }
+  .score-card.active.o-card { border-color: var(--accent2); box-shadow: var(--glow2); }
+  .score-card.active::before { opacity: 1; }
+  .player-sym {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .x-card .player-sym { color: var(--accent1); }
+  .o-card .player-sym { color: var(--accent2); }
+  .player-name {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .player-score {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 900;
+  }
+  .x-card .player-score { color: var(--accent1); }
+  .o-card .player-score { color: var(--accent2); }
+
+  .score-divider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 40px;
+  }
+  .score-draw-label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--dim);
+    font-weight: 600;
+  }
+  .score-draw-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--dim);
+  }
+
+  /* Status */
+  .status-bar {
+    text-align: center;
+    margin-bottom: 18px;
+    min-height: 28px;
+  }
+  .status-text {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text);
+    transition: all 0.3s;
+  }
+
+  /* Board */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(32px, 8vw, 52px);
+    font-weight: 900;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+  .cell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+    border-radius: 14px;
+  }
+  .cell:hover:not(.taken) { border-color: var(--accent3); transform: scale(1.02); }
+  .cell:hover:not(.taken)::before { background: rgba(124,58,237,0.08); opacity: 1; }
+  .cell.taken { cursor: default; }
+  .cell.x-cell { border-color: rgba(0,245,255,0.3); color: var(--accent1); text-shadow: var(--glow1); }
+  .cell.o-cell { border-color: rgba(255,0,110,0.3); color: var(--accent2); text-shadow: var(--glow2); }
+  .cell.x-cell::before { background: rgba(0,245,255,0.06); opacity: 1; }
+  .cell.o-cell::before { background: rgba(255,0,110,0.06); opacity: 1; }
+  .cell.winner-cell { animation: winPulse 0.6s ease-out forwards; }
+  .cell.winner-cell.x-cell { background: rgba(0,245,255,0.15); border-color: var(--accent1); box-shadow: var(--glow1); }
+  .cell.winner-cell.o-cell { background: rgba(255,0,110,0.15); border-color: var(--accent2); box-shadow: var(--glow2); }
+  @keyframes winPulse {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.08); }
+    60% { transform: scale(0.97); }
+    100% { transform: scale(1.04); }
+  }
+  .cell.pop { animation: cellPop 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes cellPop {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Result overlay */
+  .result-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(10,10,15,0.92);
+    border-radius: 20px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 10;
+    backdrop-filter: blur(6px);
+    animation: overlayIn 0.4s ease-out;
+  }
+  .result-overlay.show { display: flex; }
+  @keyframes overlayIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .result-emoji { font-size: 56px; animation: bounce 0.6s ease-out; }
+  @keyframes bounce {
+    0% { transform: scale(0) rotate(-10deg); }
+    60% { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  .result-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(18px, 5vw, 26px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-align: center;
+  }
+  .result-title.win-x { color: var(--accent1); text-shadow: var(--glow1); }
+  .result-title.win-o { color: var(--accent2); text-shadow: var(--glow2); }
+  .result-title.draw-title { color: var(--gold); text-shadow: 0 0 15px rgba(255,215,0,0.4); }
+
+  .result-btns {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .result-btn {
+    padding: 12px 24px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+  }
+  .result-btn.primary {
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    border: none;
+    color: #000;
+  }
+  .result-btn.primary:hover { transform: translateY(-2px); box-shadow: var(--glow1); }
+  .result-btn.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .result-btn.secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Bottom controls */
+  .game-controls {
+    display: flex;
+    gap: 10px;
+  }
+  .ctrl-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--dim);
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .ctrl-btn:hover { border-color: var(--accent1); color: var(--accent1); }
+
+  /* Bot thinking indicator */
+  .thinking {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .thinking.show { display: flex; }
+  .thinking span {
+    width: 6px; height: 6px;
+    background: var(--accent1);
+    border-radius: 50%;
+    animation: thinkDot 1s infinite;
+  }
+  .thinking span:nth-child(2) { animation-delay: 0.2s; background: var(--accent3); }
+  .thinking span:nth-child(3) { animation-delay: 0.4s; background: var(--accent2); }
+  @keyframes thinkDot {
+    0%, 80%, 100% { transform: scale(0.5); opacity: 0.3; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    .scoreboard { gap: 8px; }
+    .score-card { padding: 10px 6px; }
+    .player-score { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="container">
+
+  <!-- MENU SCREEN -->
+  <div class="screen active" id="menuScreen">
+    <div class="header">
+      <div class="logo">TIK TAK TOE</div>
+      <div class="lang-switcher">
+        <button class="lang-btn active" onclick="setLang('uz')">UZ</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" onclick="setLang('ru')">RU</button>
+      </div>
+    </div>
+    <div class="menu-panel">
+      <div class="section-title" data-t="modeTitle"></div>
+      <div class="mode-btns">
+        <button class="mode-btn bot" onclick="selectMode('bot')" id="btnBot">
+          <span class="mode-icon">🤖</span>
+          <span data-t="vsBot"></span>
+        </button>
+        <button class="mode-btn two" onclick="selectMode('two')" id="btnTwo">
+          <span class="mode-icon">👥</span>
+          <span data-t="vsPerson"></span>
+        </button>
+      </div>
+
+      <div class="diff-section" id="diffSection">
+        <div class="section-title" data-t="diffTitle"></div>
+        <div class="diff-btns">
+          <button class="diff-btn diff-easy" onclick="selectDiff('easy')" id="btnEasy" data-t="easy"></button>
+          <button class="diff-btn diff-medium" onclick="selectDiff('medium')" id="btnMedium" data-t="medium"></button>
+          <button class="diff-btn diff-hard" onclick="selectDiff('hard')" id="btnHard" data-t="hard"></button>
+        </div>
+      </div>
+
+      <button class="start-btn" onclick="startGame()"><span data-t="startBtn"></span></button>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="gameScreen">
+    <div class="header" style="margin-bottom:16px;">
+      <div class="logo" style="font-size:clamp(20px,4vw,28px);">TIK TAK TOE</div>
+      <div class="lang-switcher">
+        <button class="lang-btn" onclick="setLang('uz')" id="gLangUz">UZ</button>
+        <button class="lang-btn" onclick="setLang('en')" id="gLangEn">EN</button>
+        <button class="lang-btn" onclick="setLang('ru')" id="gLangRu">RU</button>
+      </div>
+    </div>
+    <div class="game-panel">
+      <!-- Result overlay -->
+      <div class="result-overlay" id="resultOverlay">
+        <div class="result-emoji" id="resultEmoji"></div>
+        <div class="result-title" id="resultTitle"></div>
+        <div class="result-btns">
+          <button class="result-btn primary" onclick="newRound()" data-t="again"></button>
+          <button class="result-btn secondary" onclick="goMenu()" data-t="menu"></button>
+        </div>
+      </div>
+
+      <div class="game-top">
+        <button class="back-btn" onclick="goMenu()">← <span data-t="menu"></span></button>
+        <div class="mode-badge" id="modeBadge"></div>
+      </div>
+
+      <div class="scoreboard">
+        <div class="score-card x-card active" id="scoreX">
+          <div class="player-sym">X</div>
+          <div class="player-name" id="nameX"></div>
+          <div class="player-score" id="scoreXval">0</div>
+        </div>
+        <div class="score-divider">
+          <div class="score-draw-label" data-t="draws"></div>
+          <div class="score-draw-val" id="drawsVal">0</div>
+        </div>
+        <div class="score-card o-card" id="scoreO">
+          <div class="player-sym">O</div>
+          <div class="player-name" id="nameO"></div>
+          <div class="player-score" id="scoreOval">0</div>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-text" id="statusText"></div>
+        <div class="thinking" id="thinkingDots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="board" id="board"></div>
+
+      <div class="game-controls">
+        <button class="ctrl-btn" onclick="newRound()" data-t="newRound"></button>
+        <button class="ctrl-btn" onclick="resetAll()" data-t="resetAll"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── TRANSLATIONS ───────────────────────────────────────────────────────────
+const T = {
+  uz: {
+    modeTitle: "O'YIN REJIMI",
+    vsBot: "BOT BILAN",
+    vsPerson: "2 KISHI",
+    diffTitle: "QIYINCHILIK DARAJASI",
+    easy: "OSON",
+    medium: "O'RTACHA",
+    hard: "QIYIN",
+    startBtn: "BOSHLASH",
+    menu: "MENU",
+    draws: "DURANG",
+    newRound: "YANGI TUR",
+    resetAll: "TOZALASH",
+    again: "QAYTA",
+    turnX: "X NAVBATI",
+    turnO: "O NAVBATI",
+    botThinking: "BOT O'YLAYAPTI",
+    xWins: "X YUTDI! 🎉",
+    oWins: "O YUTDI! 🎉",
+    draw: "DURANG! 🤝",
+    player1: "1-O'YINCHI",
+    player2: "2-O'YINCHI",
+    bot: "BOT",
+    you: "SIZ",
+    diffBadge: { easy: "OSON", medium: "O'RTACHA", hard: "QIYIN" },
+  },
+  en: {
+    modeTitle: "GAME MODE",
+    vsBot: "VS BOT",
+    vsPerson: "2 PLAYER",
+    diffTitle: "DIFFICULTY",
+    easy: "EASY",
+    medium: "MEDIUM",
+    hard: "HARD",
+    startBtn: "START",
+    menu: "MENU",
+    draws: "DRAWS",
+    newRound: "NEW ROUND",
+    resetAll: "RESET",
+    again: "AGAIN",
+    turnX: "X TURN",
+    turnO: "O TURN",
+    botThinking: "BOT THINKING",
+    xWins: "X WINS! 🎉",
+    oWins: "O WINS! 🎉",
+    draw: "DRAW! 🤝",
+    player1: "PLAYER 1",
+    player2: "PLAYER 2",
+    bot: "BOT",
+    you: "YOU",
+    diffBadge: { easy: "EASY", medium: "MEDIUM", hard: "HARD" },
+  },
+  ru: {
+    modeTitle: "РЕЖИМ ИГРЫ",
+    vsBot: "VS БОТ",
+    vsPerson: "2 ИГРОКА",
+    diffTitle: "СЛОЖНОСТЬ",
+    easy: "ЛЁГКИЙ",
+    medium: "СРЕДНИЙ",
+    hard: "СЛОЖНЫЙ",
+    startBtn: "НАЧАТЬ",
+    menu: "МЕНЮ",
+    draws: "НИЧЬИ",
+    newRound: "НОВЫЙ РАУ",
+    resetAll: "СБРОС",
+    again: "ЕЩЁ РАЗ",
+    turnX: "ХОД X",
+    turnO: "ХОД O",
+    botThinking: "БОТ ДУМАЕТ",
+    xWins: "X ПОБЕДИЛ! 🎉",
+    oWins: "O ПОБЕДИЛ! 🎉",
+    draw: "НИЧЬЯ! 🤝",
+    player1: "ИГРОК 1",
+    player2: "ИГРОК 2",
+    bot: "БОТ",
+    you: "ВЫ",
+    diffBadge: { easy: "ЛЁГКИЙ", medium: "СРЕДНИЙ", hard: "СЛОЖНЫЙ" },
+  }
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let lang = 'uz';
+let mode = null;       // 'bot' | 'two'
+let diff = null;       // 'easy' | 'medium' | 'hard'
+let board = Array(9).fill(null);
+let currentPlayer = 'X';
+let gameActive = false;
+let scores = { X: 0, O: 0, D: 0 };
+let botTimeout = null;
+
+const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+// ─── STARS ───────────────────────────────────────────────────────────────────
+(function createStars() {
+  const c = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;opacity:${Math.random()*0.5+0.1};`;
+    c.appendChild(s);
+  }
+})();
+
+// ─── LANG ────────────────────────────────────────────────────────────────────
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent === l.toUpperCase());
+  });
+  applyTranslations();
+  if (gameActive || scores.X || scores.O || scores.D) {
+    updateStatus();
+    updateBadge();
+    updateNames();
+  }
+}
+
+function applyTranslations() {
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const key = el.getAttribute('data-t');
+    if (T[lang][key]) el.textContent = T[lang][key];
+  });
+}
+
+// ─── MENU ────────────────────────────────────────────────────────────────────
+function selectMode(m) {
+  mode = m;
+  document.getElementById('btnBot').classList.toggle('selected', m === 'bot');
+  document.getElementById('btnTwo').classList.toggle('selected', m === 'two');
+  document.getElementById('diffSection').classList.toggle('visible', m === 'bot');
+  if (m === 'bot' && !diff) selectDiff('easy');
+  if (m === 'two') diff = null;
+}
+
+function selectDiff(d) {
+  diff = d;
+  ['easy','medium','hard'].forEach(x => {
+    document.getElementById('btn' + x.charAt(0).toUpperCase()+x.slice(1))
+      .classList.toggle('selected', x === d);
+  });
+}
+
+function startGame() {
+  if (!mode) { selectMode('bot'); }
+  if (mode === 'bot' && !diff) selectDiff('easy');
+  scores = { X: 0, O: 0, D: 0 };
+  showScreen('gameScreen');
+  initGame();
+}
+
+function goMenu() {
+  clearTimeout(botTimeout);
+  gameActive = false;
+  showScreen('menuScreen');
+  applyTranslations();
+}
+
+// ─── GAME INIT ───────────────────────────────────────────────────────────────
+function initGame() {
+  board = Array(9).fill(null);
+  currentPlayer = 'X';
+  gameActive = true;
+  document.getElementById('resultOverlay').classList.remove('show');
+  document.getElementById('thinkingDots').classList.remove('show');
+  updateBadge();
+  updateNames();
+  updateScores();
+  renderBoard();
+  updateStatus();
+  highlightActive();
+  applyTranslations();
+}
+
+function newRound() {
+  clearTimeout(botTimeout);
+  initGame();
+}
+
+function resetAll() {
+  clearTimeout(botTimeout);
+  scores = { X: 0, O: 0, D: 0 };
+  initGame();
+}
+
+function updateBadge() {
+  const badge = document.getElementById('modeBadge');
+  if (mode === 'two') {
+    badge.textContent = T[lang].vsPerson;
+  } else {
+    const dl = T[lang].diffBadge[diff] || diff?.toUpperCase();
+    badge.textContent = `BOT · ${dl}`;
+  }
+}
+
+function updateNames() {
+  const t = T[lang];
+  if (mode === 'two') {
+    document.getElementById('nameX').textContent = t.player1;
+    document.getElementById('nameO').textContent = t.player2;
+  } else {
+    document.getElementById('nameX').textContent = t.you;
+    document.getElementById('nameO').textContent = t.bot;
+  }
+}
+
+function updateScores() {
+  document.getElementById('scoreXval').textContent = scores.X;
+  document.getElementById('scoreOval').textContent = scores.O;
+  document.getElementById('drawsVal').textContent = scores.D;
+}
+
+// ─── BOARD ───────────────────────────────────────────────────────────────────
+function renderBoard() {
+  const b = document.getElementById('board');
+  b.innerHTML = '';
+  board.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (v ? ' taken ' + (v === 'X' ? 'x-cell' : 'o-cell') : '');
+    cell.textContent = v || '';
+    cell.onclick = () => handleClick(i);
+    b.appendChild(cell);
+  });
+}
+
+function animateCell(i, val) {
+  const cells = document.getElementById('board').children;
+  const cell = cells[i];
+  cell.textContent = val;
+  cell.classList.add('taken', val === 'X' ? 'x-cell' : 'o-cell', 'pop');
+  cell.onclick = null;
+  setTimeout(() => cell.classList.remove('pop'), 300);
+}
+
+function highlightWin(combo) {
+  const cells = document.getElementById('board').children;
+  combo.forEach(i => cells[i].classList.add('winner-cell'));
+}
+
+function highlightActive() {
+  document.getElementById('scoreX').classList.toggle('active', currentPlayer === 'X');
+  document.getElementById('scoreO').classList.toggle('active', currentPlayer === 'O');
+}
+
+// ─── STATUS ──────────────────────────────────────────────────────────────────
+function updateStatus() {
+  const t = T[lang];
+  const el = document.getElementById('statusText');
+  if (!gameActive) return;
+  el.style.display = 'block';
+  if (mode === 'bot' && currentPlayer === 'O') {
+    el.textContent = '';
+    document.getElementById('thinkingDots').classList.add('show');
+  } else {
+    document.getElementById('thinkingDots').classList.remove('show');
+    el.textContent = currentPlayer === 'X' ? t.turnX : t.turnO;
+    el.style.color = currentPlayer === 'X' ? 'var(--accent1)' : 'var(--accent2)';
+  }
+}
+
+// ─── CLICK ───────────────────────────────────────────────────────────────────
+function handleClick(i) {
+  if (!gameActive || board[i]) return;
+  if (mode === 'bot' && currentPlayer === 'O') return;
+  makeMove(i);
+}
+
+function makeMove(i) {
+  board[i] = currentPlayer;
+  animateCell(i, currentPlayer);
+
+  const result = checkResult();
+  if (result) {
+    endGame(result);
+    return;
+  }
+
+  currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+  highlightActive();
+  updateStatus();
+
+  if (mode === 'bot' && currentPlayer === 'O' && gameActive) {
+    setTimeout(botMove, 600 + Math.random() * 400);
+  }
+}
+
+// ─── RESULT ──────────────────────────────────────────────────────────────────
+function checkResult() {
+  for (const combo of WINS) {
+    const [a, b, c] = combo;
+    if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+      return { winner: board[a], combo };
+    }
+  }
+  if (board.every(v => v)) return { winner: null };
+  return null;
+}
+
+function endGame(result) {
+  gameActive = false;
+  document.getElementById('thinkingDots').classList.remove('show');
+  document.getElementById('statusText').style.display = 'none';
+
+  if (result.winner) {
+    highlightWin(result.combo);
+    scores[result.winner]++;
+  } else {
+    scores.D++;
+  }
+  updateScores();
+
+  const t = T[lang];
+  const overlay = document.getElementById('resultOverlay');
+  const emoji = document.getElementById('resultEmoji');
+  const title = document.getElementById('resultTitle');
+
+  if (result.winner === 'X') {
+    emoji.textContent = '🏆';
+    title.textContent = t.xWins;
+    title.className = 'result-title win-x';
+  } else if (result.winner === 'O') {
+    emoji.textContent = mode === 'bot' ? '🤖' : '🏆';
+    title.textContent = t.oWins;
+    title.className = 'result-title win-o';
+  } else {
+    emoji.textContent = '🤝';
+    title.textContent = t.draw;
+    title.className = 'result-title draw-title';
+  }
+
+  // update "again" and "menu" inside overlay
+  overlay.querySelector('[data-t="again"]').textContent = t.again;
+  overlay.querySelector('[data-t="menu"]').textContent = t.menu;
+
+  setTimeout(() => overlay.classList.add('show'), 400);
+}
+
+// ─── BOT AI ──────────────────────────────────────────────────────────────────
+function botMove() {
+  if (!gameActive) return;
+  let idx;
+  if (diff === 'easy') idx = botEasy();
+  else if (diff === 'medium') idx = botMedium();
+  else idx = botHard();
+  document.getElementById('thinkingDots').classList.remove('show');
+  makeMove(idx);
+}
+
+function botEasy() {
+  // Random empty cell
+  const empty = board.map((v,i) => v ? null : i).filter(v => v !== null);
+  return empty[Math.floor(Math.random() * empty.length)];
+}
+
+function botMedium() {
+  // 70% smart, 30% random
+  if (Math.random() < 0.7) {
+    return botHard();
+  }
+  return botEasy();
+}
+
+function botHard() {
+  // Minimax
+  const result = minimax(board, 0, true, -Infinity, Infinity);
+  return result.index;
+}
+
+function minimax(b, depth, isMax, alpha, beta) {
+  const winner = getWinner(b);
+  if (winner === 'O') return { score: 10 - depth };
+  if (winner === 'X') return { score: depth - 10 };
+  if (b.every(v => v)) return { score: 0 };
+
+  const empty = b.map((v,i) => v ? null : i).filter(v => v !== null);
+  let best = { score: isMax ? -Infinity : Infinity, index: -1 };
+
+  for (const i of empty) {
+    b[i] = isMax ? 'O' : 'X';
+    const result = minimax(b, depth + 1, !isMax, alpha, beta);
+    b[i] = null;
+    result.index = i;
+
+    if (isMax) {
+      if (result.score > best.score) best = result;
+      alpha = Math.max(alpha, best.score);
+    } else {
+      if (result.score < best.score) best = result;
+      beta = Math.min(beta, best.score);
+    }
+    if (beta <= alpha) break;
+  }
+  return best;
+}
+
+function getWinner(b) {
+  for (const [a, c, d] of WINS) {
+    if (b[a] && b[a] === b[c] && b[c] === b[d]) return b[a];
+  }
+  return null;
+}
+
+// ─── SCREEN ──────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // sync lang buttons on game screen
+  ['gLangUz','gLangEn','gLangRu'].forEach(bid => {
+    const el = document.getElementById(bid);
+    if (el) el.classList.toggle('active', el.textContent === lang.toUpperCase());
+  });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+applyTranslations();
+selectMode('bot');
+</script>
+</body>
+</html>
